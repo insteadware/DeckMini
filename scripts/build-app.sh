@@ -48,7 +48,9 @@ echo "Built $APP ($VERSION)"
 
 if [[ "${1:-}" == "--dmg" ]]; then
   DMG="dist/DeckMini-$VERSION.dmg"
-  STAGE="$(mktemp -d)"
+  # Finder's layout file records where the image was made. The default temporary folder has a code that
+  # identifies this Mac's user account, so use a neutral one.
+  STAGE="$(mktemp -d /private/tmp/DeckMini.XXXXXX)"
   MOUNT=""
   trap '[[ -n "$MOUNT" ]] && hdiutil detach "$MOUNT" -force >/dev/null 2>&1; rm -rf "$STAGE"' EXIT
   mkdir "$STAGE/files"
@@ -64,6 +66,11 @@ if [[ "${1:-}" == "--dmg" ]]; then
   sync
   hdiutil detach "$MOUNT" >/dev/null
   MOUNT=""
+  # Without the zero bytes, UTF-16 text is found too.
+  if [[ "$(LC_ALL=C tr -d '\0' < "$STAGE/rw.dmg" | LC_ALL=C /usr/bin/grep -aciE '/Users/|var.folders')" != 0 ]]; then
+    echo "The disk image contains a path from this Mac" >&2
+    exit 1
+  fi
   rm -f "$DMG"
   hdiutil convert "$STAGE/rw.dmg" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null
   echo "Built $DMG"
