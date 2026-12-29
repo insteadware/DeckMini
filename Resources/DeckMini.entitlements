@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened runtime with NO exceptions and NO entitlements.
+  - Not sandboxed in v1 (see docs/PLAN.md "App Sandbox decision").
+  - No network client/server entitlement, no audio-input, no apple-events,
+    no JIT / unsigned-memory / library-validation exceptions.
+-->
+<plist version="1.0">
+<dict>
+</dict>
+</plist>

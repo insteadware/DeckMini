@@ -1,0 +1,8 @@
+# DeckMini: allow the logged-in user to access Elgato Stream Deck Mini devices via hidraw.
+# UNVERIFIED until tested on hardware (HARDWARE_TESTS.md HW-LNX-2).
+# Install:  sudo cp 70-deckmini.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules
+# then unplug and replug the deck.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0fd9", ATTRS{idProduct}=="0063", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0fd9", ATTRS{idProduct}=="0090", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0fd9", ATTRS{idProduct}=="00b3", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0fd9", ATTRS{idProduct}=="00b8", TAG+="uaccess"

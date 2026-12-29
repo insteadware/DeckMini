@@ -1,0 +1,23 @@
+.build/
+.swiftpm/
+*.xcodeproj/
+xcuserdata/
+.DS_Store
+dist/
+
+# Local settings, layout exports, logs and signing material
+.env
+.env.*
+*.log
+*.jsonl
+*.deckmini
+*.deckminilayout
+*.zip
+*.pem
+*.p12
+*.key
+*.mobileprovision
+config.json
+config.json.*
+config.*.json
+mic-volumes.json

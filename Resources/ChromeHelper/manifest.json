@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "DeckMini Helper",
+  "version": "1.1",
+  "description": "Lets a DeckMini key minimize, show and close only this profile's windows. No network or page access.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmmHLb2HBFXZx8co7I0xUfejtPRSfuQ6MaMw5Szl0/MrhrXNoctZX19EDT/LvRzcP/fF/9A0q+M1ioHOBoH9iX63YB/jGEm7NJDzeR7+gxRdtDIGNWodJ9RGJYaKbQ5rTcpd4tataFj1/Tz5FTqzrn/VYMcl+GZ6fXjgsebFdFNjc1s5iSb0ru69R8tCF1+0Wf7TXLJTjG+GUb6PLH+1r+mm9e4GaswxFxHkdcd2bnz39S4LLJ5n+w/1/ggxAJ7KYn6lWV+nHcyTWSZmt1yCuwO0CiNsNeafVc8vW0afhBGDI1SAL1QHuq0YNzCW7cB4J7kWm7Eq1cxmF3rEG3svskQIDAQAB",
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "incognito": "not_allowed",
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  },
+  "externally_connectable": {
+    "ids": []
+  }
+}
