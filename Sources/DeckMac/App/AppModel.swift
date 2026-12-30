@@ -77,7 +77,7 @@ final class AppModel {
         logger.log(.info, .app, "app_launch", [
             "os": .string(DiagnosticsInfo.currentOSVersion),
             "arch": .string(DiagnosticsInfo.currentArchitecture),
-            "hid_transport": useMockHID ? "mock" : "hidapi",
+            "hid_transport": useMockHID ? "mock" : "iokit",
         ])
 
         let loaded = store.load()
@@ -115,7 +115,7 @@ final class AppModel {
         mic.holdMute() // still muted from before a relaunch: keep holding
         micObserver = observer
 
-        let transport: HIDTransport = mockTransport ?? HIDAPITransport()
+        let transport: HIDTransport = mockTransport ?? MacHIDTransport()
         mockTransport?.attach()
         let service = DeckDeviceService(transport: transport, logger: logger) { [weak self] event in
             Task { @MainActor in self?.handle(event) }
@@ -123,7 +123,7 @@ final class AppModel {
         service.setBrightness(config.brightness)
         device = service
         service.start()
-        logger.log(.info, .hid, "hid_init", ["transport": useMockHID ? "mock" : "hidapi",
+        logger.log(.info, .hid, "hid_init", ["transport": useMockHID ? "mock" : "iokit",
                                              "protocol_verified": .bool(StreamDeckMiniProtocol.verifiedOnHardware)])
     }
 
@@ -768,7 +768,7 @@ final class AppModel {
             deviceConnection: connectionDescription,
             deviceModel: model,
             deviceFirmware: firmware,
-            hidCapability: useMockHID ? "mock_transport" : "hidapi_0.15.0-pre",
+            hidCapability: useMockHID ? "mock_transport" : "iokit",
             permissionState: [
                 "input_monitoring": "unknown",
                 "accessibility": "not_requested",

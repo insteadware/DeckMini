@@ -17,10 +17,10 @@
 ## Architecture
 
 ```
-CHIDAPI    vendored HIDAPI, commit d101e5c7e4, a 0.15.0 pre-release (C, BSD license). One backend per platform.
+CHIDAPI    vendored HIDAPI, commit d101e5c7e4, a 0.15.0 pre-release (C, BSD license). Linux only; to be removed.
    │
 DeckHID    StreamDeckMiniProtocol  ← every device constant lives here (unverified)
-           HIDTransport protocol   ← HIDAPITransport (real) / MockHIDTransport (tests, dev)
+           HIDTransport protocol   ← MacHIDTransport (IOKit) / MockHIDTransport (tests, dev)
            DeckDeviceService       ← owns one device on a background thread; reconnect loop
    │
 DeckCore   Models (Action, Page, Folder, DeckConfig) · DeckNavigator · validation
@@ -341,7 +341,7 @@ Three independent passes covered the whole codebase; fixes have regression tests
   set-aside unreadable files. If one can't be read, nothing is deleted.
 - **Microphone volumes** are also saved in `mic-volumes.json` while muted, so quitting while muted
   doesn't lose the level. DeckMini never unmutes on its own.
-- **Deck access stays exclusive** (HIDAPI's default), so two programs can't draw on the keys. Devices
+- **Deck access stays exclusive**, so two programs can't draw on the keys. Devices
   that also act as a keyboard, keypad or mouse are never opened, whatever IDs they report.
 - **Apps** open from the exact path chosen if it is still that app, else by bundle ID. Import warns
   about apps outside the Applications folders.
@@ -363,6 +363,21 @@ Three independent passes covered the whole codebase; fixes have regression tests
   storage and reset on browser restart or extension reload. Hide and show only
   query the window the helper page opened in. Run `node Tests/ChromeHelper/behavior.cjs` to test
   this behavior with mock APIs. No Node runtime is required by the app or extension.
+
+## In-house HID layer
+
+- On macOS, `MacHIDTransport` talks to the deck through Apple's IOKit, written from Apple's headers with no
+  HIDAPI code. HIDAPI is no longer linked into the Mac app; `scripts/check-policy.sh` checks this.
+- Listing reads the device registry only. Each usage of a device is an entry, as before.
+- Callbacks run on a private queue and only fill `InputReportQueue`. Writes and reads stay on the device
+  thread. Interrupting the wait needs no access to another library's private fields.
+- The session keeps itself alive until macOS confirms the cancellation, then closes the device and frees
+  its buffer. A late callback can't touch freed memory, including after an unplug.
+- Checked without a deck: the listing matches HIDAPI's, and 200 open/close cycles on a headphone-jack button
+  pass with the address and thread sanitizers and no leaks. macOS doesn't allow a virtual test deck, so key
+  input, images, unplugging and sleep need the real one: HARDWARE_TESTS.md sections 1 to 6.
+- Next: once those pass, delete `Sources/CHIDAPI`, `HIDAPITransport` and the HIDAPI notices. Linux gets
+  its own hidraw transport when that phase starts.
 
 ## Known gaps / next steps
 

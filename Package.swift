@@ -36,8 +36,12 @@ let package = Package(
         // Platform-independent core: models, navigation, config, logging, mic state machine.
         .target(name: "DeckCore"),
 
-        // Stream Deck Mini protocol + HID transports (mock and HIDAPI).
-        .target(name: "DeckHID", dependencies: ["DeckCore", "CHIDAPI"]),
+        // Stream Deck Mini protocol + HID transports: mock, and IOKit on macOS. HIDAPI is not part of the Mac app.
+        .target(
+            name: "DeckHID",
+            dependencies: ["DeckCore", .target(name: "CHIDAPI", condition: .when(platforms: [.linux]))],
+            linkerSettings: [.linkedFramework("IOKit", .when(platforms: [.macOS]))]
+        ),
 
         .testTarget(name: "DeckCoreTests", dependencies: ["DeckCore"]),
         .testTarget(name: "DeckHIDTests", dependencies: ["DeckHID", "DeckCore"]),

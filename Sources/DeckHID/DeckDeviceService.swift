@@ -147,7 +147,7 @@ public final class DeckDeviceService: @unchecked Sendable {
         let candidates = try transport.enumerate(vendorID: StreamDeckMiniProtocol.vendorID)
         // Never open anything that also acts as a keyboard, keypad or mouse, whatever IDs it claims:
         // DeckMini has no business reading those, and macOS guards them with Input Monitoring.
-        // HIDAPI lists one entry per usage, so every entry of a path has to be checked.
+        // Transports list one entry per usage, so every entry of a path has to be checked.
         let inputDevices = Set(candidates.filter { $0.usagePage == 0x01 && [0x02, 0x06, 0x07].contains($0.usage) }.map(\.path))
         var tried = Set<String>()
         var openError: (any Error)?

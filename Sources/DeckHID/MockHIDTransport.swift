@@ -29,7 +29,7 @@ public final class MockHIDTransport: HIDTransport, @unchecked Sendable {
         devices.append(info)
     }
 
-    /// A second enumeration entry for an attached device (HIDAPI lists one per usage).
+    /// A second enumeration entry for an attached device (transports list one per usage).
     public func attachExtraEntry(_ info: HIDDeviceInfo) { lock.lock(); devices.append(info); lock.unlock() }
 
     public func detach(path: String = MockHIDTransport.simulatedMini().path) {

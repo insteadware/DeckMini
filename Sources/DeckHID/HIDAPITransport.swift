@@ -1,3 +1,4 @@
+#if os(Linux)
 import Foundation
 import CHIDAPI
 
@@ -139,4 +140,5 @@ extension HIDAPIHandle: InterruptibleHIDRead {
         if let device { deckmini_interrupt_wait(device, pending) }
     }
 }
+#endif
 #endif

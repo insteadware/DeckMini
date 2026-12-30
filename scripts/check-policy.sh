@@ -48,6 +48,7 @@ if ! SYMS="$(nm -u "$BIN" 2>/dev/null)" || [[ -z "$SYMS" ]]; then
 else
   FORBIDDEN='_(socket|connect|getaddrinfo|posix_spawnp?|execv[eP]?|execvp|fork|vfork|system|popen|dlopen|AudioDeviceCreateIOProcID(WithBlock)?|AudioQueueNewInput|IOHIDRequestAccess)$|_AX[A-Z]|_CGEvent|_AuthorizationCreate|_OBJC_CLASS_\$_(NSTask|NSUser[A-Za-z]*Task|NSURLSession|NSURLConnection|NSAppleScript|OSAScript|WK|AVAudioRecorder|AVCapture|SMAppService)'
   if grep -E "$FORBIDDEN" <<<"$SYMS"; then bad "binary imports forbidden symbols (see above)"; else ok "binary imports no socket, exec, input, Accessibility or recording symbols"; fi
+  if nm "$BIN" 2>/dev/null | grep -E ' _hid_[a-z]'; then bad "binary contains HIDAPI (see above)"; else ok "binary contains no HIDAPI code"; fi
 fi
 
 APP="$(dirname "$BIN")/../.."
