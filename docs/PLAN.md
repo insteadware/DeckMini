@@ -371,8 +371,8 @@ Three independent passes covered the whole codebase; fixes have regression tests
 - Checked without a deck: the listing matches HIDAPI's, and 200 open/close cycles on a headphone-jack button
   pass with the address and thread sanitizers and no leaks. macOS doesn't allow a virtual test deck, so key
   input, images, unplugging and sleep need the real one: HARDWARE_TESTS.md sections 1 to 6.
-- The user ran it on a real deck on 2026-12-30: keys, folders, tap, double tap, hold and replugging worked.
-  Sleep and many replug cycles are not recorded yet.
+- The user ran it on a real deck on 2026-12-30: keys, folders, tap, double tap, hold, replugging and sleep/wake
+  worked. Many replug cycles in a row are not recorded yet.
 
 ## Known gaps / next steps
 

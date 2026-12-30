@@ -84,7 +84,7 @@ Legend: ☐ not run · ✅ pass · ❌ fail · ⚠️ pass with notes
 
 | ID | Test | Expected | Result |
 |----|------|----------|--------|
-| HW-SLEEP-1 | Mac sleep 1 min → wake | Deck reconnects (or never disconnected) and redraws; keys work. | ☐ |
+| HW-SLEEP-1 | Mac sleep 1 min → wake | Deck reconnects (or never disconnected) and redraws; keys work. | ☐ (1.0.2 test build, 2026-12-30: works, reported by the user) |
 | HW-SLEEP-2 | Mac sleep overnight | Same as above. | ☐ |
 | HW-SLEEP-3 | Display sleep only | Deck keeps working. Document whether the deck dims/blanks itself. | ☐ |
 | HW-SLEEP-4 | Fast user switching / screen lock | Document behaviour; no crash. | ☐ |
