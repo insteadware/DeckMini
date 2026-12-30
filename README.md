@@ -6,6 +6,8 @@ controls. It stores layouts locally and runs without plugins or a network servic
 
 **Built with AI (Claude).**
 
+<img src="docs/images/home.png" width="780" alt="The DeckMini editor showing the Home page: six keys for Safari, Music, YouTube, two folders and the microphone, with the settings for the Safari key on the right.">
+
 OpenDeck informed the workflow. See the [project references and notices](ThirdParty/NOTICES.md)
 for details on the implementation and vendored HIDAPI library.
 
@@ -42,6 +44,8 @@ Home (top level)               Inside any folder: Page 1 / Page 2
 │ Action │ Action │ Action │   │ DOWN/UP│ Action │ Action │
 └────────┴────────┴────────┘   └────────┴────────┴────────┘
 ```
+
+<img src="docs/images/folder.png" width="780" alt="Inside a folder: Back and Down keys on the left, and Mail, Calendar, Notes and Reminders on Page 1.">
 
 - Home has six action keys and no navigation keys. Every folder inside it has two pages of four
   actions; top-left is Back and bottom-left toggles Page 1 ⇄ Page 2. Folders nest two levels below
