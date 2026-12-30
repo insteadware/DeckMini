@@ -134,7 +134,9 @@ public enum StreamDeckMiniProtocol {
     // MARK: Timing assumptions
     /// How often to look for a device when none is connected.
     public static let reconnectPollInterval: TimeInterval = 2.0
-    /// Read timeout for each input poll; bounds latency of outbound image writes.
+    /// Backstop for transports that wake on input, queued output and shutdown.
+    public static let idleReadTimeoutMs: Int32 = 1_000
+    /// Bounds outbound latency on transports without an interruptible wait.
     public static let readTimeoutMs: Int32 = 50
 
     static func padded(_ bytes: [UInt8], to length: Int) -> [UInt8] {

@@ -63,8 +63,11 @@ struct DeckCanvas: View {
                 .help("When on, the connected Stream Deck follows the folder and page you are editing.")
             HStack {
                 Image(systemName: "sun.min")
-                Slider(value: Binding(get: { Double(model.config.brightness) }, set: { model.setBrightness(Int($0)) }),
-                       in: 0...100, step: 5)
+                Slider(value: Binding(get: { Double(model.brightness) }, set: { model.setBrightness(Int($0)) }),
+                       in: 0...100, step: 5, onEditingChanged: { editing in
+                           if editing { model.beginBrightness() } else { model.finishBrightness() }
+                       })
+                    .onDisappear { model.finishBrightness() }
                     .frame(width: 140)
                     .accessibilityLabel("Key brightness")
                 Image(systemName: "sun.max")

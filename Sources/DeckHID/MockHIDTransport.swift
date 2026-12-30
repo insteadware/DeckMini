@@ -65,7 +65,7 @@ public final class MockHIDTransport: HIDTransport, @unchecked Sendable {
     public func releaseKey(_ key: Int) { handle()?.setKey(key, pressed: false) }
 }
 
-public final class MockHIDHandle: HIDDeviceHandle, @unchecked Sendable {
+public final class MockHIDHandle: HIDDeviceHandle, InterruptibleHIDRead, @unchecked Sendable {
     public let info: HIDDeviceInfo
     private let lock = NSLock()
     private let inputAvailable = DispatchSemaphore(value: 0)
@@ -73,8 +73,10 @@ public final class MockHIDHandle: HIDDeviceHandle, @unchecked Sendable {
     private var keyState = [UInt8](repeating: 0, count: StreamDeckMiniProtocol.keyCount)
     private var disconnected = false
     public private(set) var isClosed = false
-    public private(set) var writtenReports: [[UInt8]] = []
-    public private(set) var featureReports: [[UInt8]] = []
+    private var outputs: [[UInt8]] = []
+    private var features: [[UInt8]] = []
+    public var writtenReports: [[UInt8]] { lock.withLock { outputs } }
+    public var featureReports: [[UInt8]] { lock.withLock { features } }
     public var featureResponses: [UInt8: [UInt8]] = [
         StreamDeckMiniProtocol.serialReportID: [0x03, 0, 0, 0, 0] + Array("MOCK0001".utf8),
         0x04: [0x04, 0, 0, 0, 0] + Array("0.0.0-mock".utf8),
@@ -103,8 +105,10 @@ public final class MockHIDHandle: HIDDeviceHandle, @unchecked Sendable {
     public func write(_ report: [UInt8]) throws {
         lock.lock(); defer { lock.unlock() }
         if disconnected { throw HIDError.disconnected }
-        writtenReports.append(report)
+        outputs.append(report)
     }
+
+    func interruptRead() { inputAvailable.signal() }
 
     public func read(maxLength: Int, timeoutMs: Int32) throws -> [UInt8] {
         _ = inputAvailable.wait(timeout: .now() + .milliseconds(Int(max(timeoutMs, 0))))
@@ -117,7 +121,7 @@ public final class MockHIDHandle: HIDDeviceHandle, @unchecked Sendable {
     public func sendFeatureReport(_ report: [UInt8]) throws {
         lock.lock(); defer { lock.unlock() }
         if disconnected { throw HIDError.disconnected }
-        featureReports.append(report)
+        features.append(report)
     }
 
     public func getFeatureReport(id: UInt8, length: Int) throws -> [UInt8] {
@@ -134,10 +138,10 @@ public final class MockHIDHandle: HIDDeviceHandle, @unchecked Sendable {
     /// Image reports written for `key`, in order.
     public func imageReports(forKey key: Int) -> [[UInt8]] {
         lock.lock(); defer { lock.unlock() }
-        return writtenReports.filter { $0.count > 5 && $0[0] == 0x02 && $0[1] == 0x01 && Int($0[5]) == key + 1 }
+        return outputs.filter { $0.count > 5 && $0[0] == 0x02 && $0[1] == 0x01 && Int($0[5]) == key + 1 }
     }
 
     public func clearRecorded() {
-        lock.lock(); writtenReports.removeAll(); featureReports.removeAll(); lock.unlock()
+        lock.lock(); outputs.removeAll(); features.removeAll(); lock.unlock()
     }
 }

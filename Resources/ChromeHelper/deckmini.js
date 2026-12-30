@@ -11,42 +11,51 @@ history.replaceState(null, "", location.pathname);
 (async () => {
   const me = await chrome.tabs.getCurrent();
   if (!["toggle", "show", "close"].includes(command)) return chrome.tabs.remove(me.id);
-  const windows = await chrome.windows.getAll({ populate: true });
+  const windows = await chrome.windows.getAll();
   const home = windows.find((w) => w.id === me.windowId);
-  const others = home.tabs.filter((t) => t.id !== me.id);
-  const { hidden = [], usedAt = 0 } = await chrome.storage.local.get(["hidden", "usedAt"]);
-
-  // Opening this page makes Chrome restore one window by itself, so its state says nothing.
-  // They count as minimized unless a window was used well before this page opened.
-  const minimized = hidden.some((id) => windows.some((w) => w.id === id)) && !(usedAt && usedAt < performance.timeOrigin - 1500);
-  const change = (id, to) => chrome.windows.update(id, to).catch(() => {});
+  if (!home) return chrome.tabs.remove(me.id);
 
   if (command === "close") {
-    await chrome.storage.local.set({ hidden: [] });
+    await chrome.storage.session.remove(["hidden", "usedAt"]);
     await Promise.all(windows.filter((w) => w.id !== home.id).map((w) => chrome.windows.remove(w.id).catch(() => {})));
     // Still here after a moment: a page asked to stay open, so only this tab goes.
     setTimeout(() => chrome.tabs.remove(me.id), 1500);
     await chrome.windows.remove(home.id).catch(() => {});
     return;
   }
-  if (others.length) {
-    // Put back the tab that was in front before this page opened.
-    others.sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0));
-    await chrome.tabs.update(others[0].id, { active: true });
+
+  // Only our window needs its previous tab restored. Do not load other windows' tabs.
+  const [tabs, { hidden = [], usedAt = 0 }] = await Promise.all([
+    chrome.tabs.query({ windowId: home.id }),
+    chrome.storage.session.get(["hidden", "usedAt"]),
+  ]);
+  let previous;
+  for (const tab of tabs) {
+    if (tab.id === me.id) continue;
+    if (!previous || (tab.lastAccessed ?? 0) > (previous.lastAccessed ?? 0)) previous = tab;
+  }
+  if (previous) {
+    await chrome.tabs.update(previous.id, { active: true }).catch(() => {});
   } else if (windows.length === 1 && command !== "toggle") {
-    await chrome.tabs.update(me.id, { url: "chrome://newtab/" }); // the profile had no window
+    await chrome.tabs.update(me.id, { url: "chrome://newtab/" });
     return;
   }
 
+  // Chrome restores one window when opening this page. Ignore recent focus
+  // events from that automatic restore when deciding which direction to toggle.
+  const hiddenIDs = new Set(hidden);
+  const minimized = windows.some((w) => hiddenIDs.has(w.id)) && !(usedAt && usedAt < performance.timeOrigin - 1500);
+  const change = (id, to) => chrome.windows.update(id, to).catch(() => {});
+
   if (command === "toggle" && !minimized) {
-    const visible = windows.filter((w) => w.state !== "minimized" && (w.id !== home.id || others.length)).map((w) => w.id);
-    await chrome.storage.local.set({ hidden: visible, usedAt: 0 });
+    const visible = windows.filter((w) => w.state !== "minimized" && (w.id !== home.id || previous)).map((w) => w.id);
+    await chrome.storage.session.set({ hidden: visible, usedAt: 0 });
     await Promise.all(visible.map((id) => change(id, { state: "minimized" })));
-    await chrome.storage.local.set({ usedAt: 0 });
+    await chrome.storage.session.set({ usedAt: 0 });
   } else {
     if (minimized) await Promise.all(hidden.filter((id) => id !== home.id).map((id) => change(id, { state: "normal" })));
-    await chrome.storage.local.set({ hidden: [] });
-    if (others.length) await change(home.id, { focused: true });
+    await chrome.storage.session.remove(["hidden", "usedAt"]);
+    if (previous) await change(home.id, { focused: true });
   }
   await chrome.tabs.remove(me.id);
 })();

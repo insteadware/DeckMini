@@ -26,7 +26,7 @@ struct InspectorView: View {
                 Section("Hardware") {
                     Text(StreamDeckMiniProtocol.verifiedOnHardware
                          ? "Stream Deck Mini protocol verified."
-                         : "DeckMini is in use on a real Stream Deck Mini, but not every feature has been checked on one yet.")
+                         : "Tested on a real Stream Deck Mini: keys, folders, custom icons, tap, double tap, hold and microphone mute.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

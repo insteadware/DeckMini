@@ -17,7 +17,7 @@
 ## Architecture
 
 ```
-CHIDAPI    vendored HIDAPI 0.15.0 (C, BSD license). One backend per platform.
+CHIDAPI    vendored HIDAPI, commit d101e5c7e4, a 0.15.0 pre-release (C, BSD license). One backend per platform.
    │
 DeckHID    StreamDeckMiniProtocol  ← every device constant lives here (unverified)
            HIDTransport protocol   ← HIDAPITransport (real) / MockHIDTransport (tests, dev)
@@ -37,9 +37,10 @@ DeckCore has no platform dependencies beyond Foundation and is the part the Linu
 ### Threading
 
 - `AppModel` is `@MainActor`.
-- `DeckDeviceService` runs a dedicated thread: enumerate → open → loop { flush queued writes;
-  read with 50 ms timeout }. HID calls never run on the main actor. Events are delivered via a
-  `@Sendable` callback and hopped to the main actor.
+- `DeckDeviceService` runs a dedicated thread that flushes queued writes and waits for input.
+  On macOS, queued output and shutdown also wake the wait, with a one-second fallback.
+  Other transports without interruption keep a 50 ms timeout. Device I/O stays on the
+  device thread. A `@Sendable` callback delivers events to the main actor.
 - Images are queued per key (latest wins) so slow USB writes never block the UI.
 
 ## Decisions (simplest secure option where the brief was ambiguous)
@@ -344,8 +345,24 @@ Three independent passes covered the whole codebase; fixes have regression tests
   that also act as a keyboard, keypad or mouse are never opened, whatever IDs they report.
 - **Apps** open from the exact path chosen if it is still that app, else by bundle ID. Import warns
   about apps outside the Applications folders.
-- **Not changed:** HIDAPI 0.15.0 mis-terminates serial numbers containing emoji (stays in bounds;
+- **Not changed:** the vendored HIDAPI mis-terminates serial numbers containing emoji (stays in bounds;
   the value is never shown or logged). Key presses are not rate-limited.
+
+## Resource use in 1.0.1
+
+- The macOS wait in `CHIDAPI/hidapi_platform.c` shares HIDAPI's input mutex and condition.
+  The service lock protects the notification target until it is removed before close.
+  Recheck these fields and disconnect signaling whenever HIDAPI changes. The vendored
+  sources remain unmodified. Test with real hardware for latency, sleep and reconnect.
+- Brightness changes send a feature report immediately. Drag end, editor close and shutdown
+  flush the last changed value. Other adjustments coalesce after 250 ms. Config edits
+  include pending brightness. A failed brightness save reverts the device to the saved value.
+- Up to 64 rendered device RGB images are retained by appearance. Layout commits and
+  reconnects clear the caches. Device images are still sent when a page changes.
+- Helper 1.2 keeps its local installation marker. Hidden IDs and focus times use session
+  storage and reset on browser restart or extension reload. Hide and show only
+  query the window the helper page opened in. Run `node Tests/ChromeHelper/behavior.cjs` to test
+  this behavior with mock APIs. No Node runtime is required by the app or extension.
 
 ## Known gaps / next steps
 

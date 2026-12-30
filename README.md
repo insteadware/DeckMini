@@ -138,8 +138,12 @@ scripts/build-icon.sh
 
 The disk image shows the steps: drag `DeckMini.app` to Applications and, to hide or close one Chrome
 profile at a time, drag **DeckMini Chrome Extension** there too and load it at `chrome://extensions`.
-DeckMini keeps that copy up to date. Builds are ad-hoc signed by default, so a downloaded copy
-needs the **Open Anyway** step under [Install](#install). To avoid that step, set
+DeckMini refreshes those files at launch. After upgrading, open `chrome://extensions` in each
+configured profile, reload **DeckMini Helper** and check that it shows version 1.2. Reloading clears
+the list of minimized windows, so restore them first.
+
+Builds are ad-hoc signed by default, so a downloaded copy needs the **Open Anyway** step under
+[Install](#install). To avoid that step, set
 `SIGN_IDENTITY="Developer ID Application: …"` and notarize separately.
 
 ### Developing without hardware

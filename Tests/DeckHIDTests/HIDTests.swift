@@ -119,6 +119,45 @@ final class MockTransportTests: XCTestCase {
         XCTAssertEqual(keyEvents, [.keyDown(2), .keyUp(2)])
     }
 
+    func testIdleWaitWakesForBrightnessInputAndStop() throws {
+        let t = MockHIDTransport()
+        t.attach()
+        let sink = EventSink()
+        let svc = DeckDeviceService(transport: t) { sink.append($0) }
+        svc.start()
+        defer { svc.stop() }
+        XCTAssertTrue(waitUntil { svc.state.isConnected })
+        let h = try XCTUnwrap(t.handle())
+        XCTAssertTrue(waitUntil { h.featureReports.count >= 2 })
+        Thread.sleep(forTimeInterval: 0.08)
+        svc.setBrightness(35)
+        XCTAssertTrue(waitUntil(0.5) { h.featureReports.last == StreamDeckMiniProtocol.brightnessReport(percent: 35) })
+        XCTAssertTrue(h.writtenReports.isEmpty)
+        t.pressKey(2)
+        t.releaseKey(2)
+        XCTAssertTrue(waitUntil(0.5) { sink.events.contains(.keyUp(2)) })
+        let start = Date()
+        svc.stop()
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.5)
+        XCTAssertTrue(h.isClosed)
+    }
+
+    func testLatestBrightnessSurvivesReconnect() throws {
+        let t = MockHIDTransport()
+        t.attach()
+        let svc = DeckDeviceService(transport: t, pollInterval: 0.02) { _ in }
+        svc.start()
+        defer { svc.stop() }
+        XCTAssertTrue(waitUntil { svc.state.isConnected })
+        t.detach()
+        XCTAssertTrue(waitUntil { svc.state == .searching })
+        for level in stride(from: 0, through: 85, by: 5) { svc.setBrightness(level) }
+        t.attach()
+        XCTAssertTrue(waitUntil {
+            t.handle()?.featureReports.last == StreamDeckMiniProtocol.brightnessReport(percent: 85)
+        })
+    }
+
     func testServiceWritesImages() throws {
         let t = MockHIDTransport()
         t.attach()
@@ -128,7 +167,7 @@ final class MockTransportTests: XCTestCase {
         XCTAssertTrue(waitUntil { svc.state.isConnected })
         svc.setKeyImage(5, RGBImage(width: 80, height: 80, fill: (255, 0, 0)))
         let h = try XCTUnwrap(t.handle())
-        XCTAssertTrue(waitUntil { h.imageReports(forKey: 5).count == 20 })
+        XCTAssertTrue(waitUntil(0.5) { h.imageReports(forKey: 5).count == 20 })
         XCTAssertEqual(h.imageReports(forKey: 5).last?[4], 1)
     }
 

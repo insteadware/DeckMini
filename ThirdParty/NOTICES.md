@@ -1,9 +1,11 @@
 # Third-party notices
 
-## HIDAPI 0.15.0
+## HIDAPI (0.15.0 pre-release)
 
 Vendored in `Sources/CHIDAPI` (files `include/hidapi.h`, `mac/hid.c`, `mac/hidapi_darwin.h`,
-`linux/hid.c`), unmodified. HIDAPI is offered under a choice of GPLv3, a BSD-style license, or
+`linux/hid.c`), unmodified from official commit
+[`d101e5c7e4`](https://github.com/libusb/hidapi/commit/d101e5c7e4) (2024-08-02). That is before the
+0.15.0 release of 2025-05-18. HIDAPI is offered under a choice of GPLv3, a BSD-style license, or
 the original HIDAPI license. **DeckMini uses HIDAPI under the BSD-style license.**
 
 Copyright (c) 2010, Alan Ott, Signal 11 Software. All rights reserved.

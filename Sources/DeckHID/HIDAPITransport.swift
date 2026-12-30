@@ -68,8 +68,23 @@ public final class HIDAPITransport: HIDTransport, @unchecked Sendable {
 final class HIDAPIHandle: HIDDeviceHandle {
     private var device: OpaquePointer?
 
-    init(device: OpaquePointer) { self.device = device }
-    deinit { close() }
+    init(device: OpaquePointer) {
+        self.device = device
+        #if os(macOS)
+        pending.initialize(to: 0)
+        #endif
+    }
+    #if os(macOS)
+    // Stable storage shared with the interrupting thread under HIDAPI's mutex.
+    private let pending = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
+    #endif
+
+    deinit {
+        close()
+        #if os(macOS)
+        pending.deallocate()
+        #endif
+    }
 
     private func dev() throws -> OpaquePointer {
         guard let device else { throw HIDError.disconnected }
@@ -85,7 +100,14 @@ final class HIDAPIHandle: HIDDeviceHandle {
     func read(maxLength: Int, timeoutMs: Int32) throws -> [UInt8] {
         let d = try dev()
         var buf = [UInt8](repeating: 0, count: maxLength)
-        let n = buf.withUnsafeMutableBufferPointer { hid_read_timeout(d, $0.baseAddress, $0.count, timeoutMs) }
+        #if os(macOS)
+        let error = deckmini_wait_for_input(d, pending, timeoutMs)
+        guard error == 0 else { throw HIDError.readFailed("Wait error \(error)") }
+        let timeout: Int32 = 0
+        #else
+        let timeout = timeoutMs
+        #endif
+        let n = buf.withUnsafeMutableBufferPointer { hid_read_timeout(d, $0.baseAddress, $0.count, timeout) }
         if n < 0 { throw HIDError.readFailed(HIDAPITransport.errorString(d)) }
         return Array(buf.prefix(Int(n)))
     }
@@ -110,3 +132,11 @@ final class HIDAPIHandle: HIDDeviceHandle {
         device = nil
     }
 }
+
+#if os(macOS)
+extension HIDAPIHandle: InterruptibleHIDRead {
+    func interruptRead() {
+        if let device { deckmini_interrupt_wait(device, pending) }
+    }
+}
+#endif

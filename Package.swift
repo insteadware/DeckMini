@@ -2,7 +2,7 @@
 //
 // DeckMini — native controller for the Elgato Stream Deck Mini.
 //
-// Dependencies: none fetched from the network. HIDAPI 0.15.0 is vendored in
+// Dependencies: none fetched from the network. HIDAPI (0.15.0 pre-release) is vendored in
 // Sources/CHIDAPI under its BSD-style license (see ThirdParty/NOTICES.md).
 
 import PackageDescription

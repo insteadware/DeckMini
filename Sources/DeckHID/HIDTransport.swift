@@ -56,6 +56,12 @@ public protocol HIDTransport: AnyObject, Sendable {
     func open(_ info: HIDDeviceInfo) throws -> any HIDDeviceHandle
 }
 
+/// Only this notification may be sent from another thread. The service lock
+/// serializes it with deregistration before close. It must not perform device I/O.
+protocol InterruptibleHIDRead: AnyObject {
+    func interruptRead()
+}
+
 public protocol HIDDeviceHandle: AnyObject {
     /// Write an output report. The first byte is the report ID.
     func write(_ report: [UInt8]) throws

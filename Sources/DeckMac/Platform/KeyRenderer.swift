@@ -217,8 +217,17 @@ enum KeyRenderer {
         return img
     }
 
+    // At most 1.2 MiB of raw RGB. Pressed state, labels and mic status
+    // contribute to the appearance. Forget file-backed icons after edits.
+    private static var deviceCache: [KeyAppearance: RGBImage] = [:]
+    static func clearImageCaches() {
+        deviceCache.removeAll()
+        previewCache.removeAll()
+    }
+
     /// 80×80 RGB for the device (orientation is applied later by `KeyImageEncoder`).
     static func deviceImage(_ a: KeyAppearance) -> RGBImage {
+        if let image = deviceCache[a] { return image }
         let w = StreamDeckMiniProtocol.imageWidth
         let rep = bitmap(a, pixels: w)
         var px = [UInt8](repeating: 0, count: w * w * 3)
@@ -230,7 +239,10 @@ enum KeyRenderer {
                 px[d] = data[s]; px[d + 1] = data[s + 1]; px[d + 2] = data[s + 2]
             }
         }
-        return RGBImage(width: w, height: w, pixels: px)
+        let image = RGBImage(width: w, height: w, pixels: px)
+        if deviceCache.count >= 64 { deviceCache.removeAll(keepingCapacity: true) }
+        deviceCache[a] = image
+        return image
     }
 }
 

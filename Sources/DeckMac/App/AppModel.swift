@@ -128,6 +128,7 @@ final class AppModel {
     }
 
     func shutdown() {
+        finishBrightness()
         device?.stop()
         device = nil
         logger.log(.info, .app, "app_exit")
@@ -142,14 +143,18 @@ final class AppModel {
             connection = s
             pressedKey = nil
             presses.cancelAll()
-            if case .connected = s { renderAllKeys() }
+            if case .connected = s {
+                KeyRenderer.clearImageCaches()
+                renderAllKeys()
+            }
         case .keyDown(let key):
             pressedKey = key
-            renderKey(key)
             // Settle an earlier key's tap first; it may open a folder and change what this key is.
             for earlier in presses.finishTaps(except: key) { handleKeyPress(earlier) }
             let slot = deviceNavigator.slot(forKey: key)?.key
             follow(presses.keyDown(key, double: slot?.double != nil, hold: slot?.hold != nil), key: key)
+            // Immediate navigation has already replaced the face and cleared the press.
+            if pressedKey == key { renderKey(key) }
         case .keyUp(let key):
             if pressedKey == key {
                 pressedKey = nil
@@ -336,11 +341,51 @@ final class AppModel {
         device.setKeyImage(key, KeyRenderer.deviceImage(a))
     }
 
+    // Keep the live slider separate from the persisted layout. Only the
+    // brightness feature report changes while dragging, never the key images.
+    private var previewBrightness: Int?
+    @ObservationIgnored private var brightnessTask: Task<Void, Never>?
+    @ObservationIgnored private var draggingBrightness = false
+    var brightness: Int { previewBrightness ?? config.brightness }
+
+    func beginBrightness() {
+        brightnessTask?.cancel()
+        draggingBrightness = true
+    }
+
     func setBrightness(_ value: Int) {
-        var c = config
-        c.brightness = max(0, min(100, value))
-        if !commit(c) { configNotice = "The brightness could not be saved. \(lastSaveError ?? "")" }
-        device?.setBrightness(c.brightness)
+        let next = max(0, min(100, value))
+        guard next != brightness else { return }
+        previewBrightness = next
+        device?.setBrightness(next)
+        guard !draggingBrightness else { return }
+        // Keyboard and accessibility adjustments may have no drag-end event.
+        brightnessTask?.cancel()
+        brightnessTask = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            self?.finishBrightness()
+        }
+    }
+
+    func finishBrightness() {
+        draggingBrightness = false
+        brightnessTask?.cancel()
+        brightnessTask = nil
+        guard let next = previewBrightness else { return }
+        previewBrightness = nil
+        guard next != config.brightness else { return }
+        var updated = config
+        updated.brightness = next
+        do {
+            try store.save(updated)
+            config = updated
+            deviceNavigator.updateConfig(updated)
+            lastSaveError = nil
+        } catch {
+            device?.setBrightness(config.brightness)
+            lastSaveError = String(describing: error)
+            configNotice = "The brightness could not be saved. \(error)"
+        }
     }
 
     func setDoubleTapTime(_ ms: Int) {
@@ -371,8 +416,13 @@ final class AppModel {
     /// Validate, save, and propagate a new config. Returns false (and keeps the old config) on failure.
     @discardableResult
     func commit(_ newConfig: DeckConfig) -> Bool {
+        var newConfig = newConfig
+        if let previewBrightness { newConfig.brightness = previewBrightness }
         do {
             try store.save(newConfig)
+            previewBrightness = nil
+            brightnessTask?.cancel()
+            KeyRenderer.clearImageCaches()
             AppResolver.clearCache()
             config = newConfig
             presses.doubleTapTime = .milliseconds(newConfig.doubleTapMs)
@@ -718,7 +768,7 @@ final class AppModel {
             deviceConnection: connectionDescription,
             deviceModel: model,
             deviceFirmware: firmware,
-            hidCapability: useMockHID ? "mock_transport" : "hidapi_0.15.0",
+            hidCapability: useMockHID ? "mock_transport" : "hidapi_0.15.0-pre",
             permissionState: [
                 "input_monitoring": "unknown",
                 "accessibility": "not_requested",

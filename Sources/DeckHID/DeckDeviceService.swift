@@ -4,7 +4,7 @@ import DeckCore
 /// Owns the connection to one Stream Deck Mini on a dedicated background thread.
 ///
 /// - Polls for a device every `reconnectPollInterval` seconds while disconnected.
-/// - While connected, alternates between flushing queued writes and a short blocking read,
+/// - While connected, alternates between flushing queued writes and a blocking read,
 ///   so HID I/O never touches the main actor.
 /// - Emits events through `onEvent` from the device thread; UI code must hop to the main actor.
 ///
@@ -43,6 +43,7 @@ public final class DeckDeviceService: @unchecked Sendable {
     private let finished = DispatchSemaphore(value: 0)
     private let wake = DispatchSemaphore(value: 0)
     private var _state: ConnectionState = .stopped
+    private var reader: (any InterruptibleHIDRead)?
     private var pendingImages: [Int: RGBImage] = [:]
     private var pendingBrightness: Int?
     private var lastBrightness: Int = 70
@@ -75,6 +76,7 @@ public final class DeckDeviceService: @unchecked Sendable {
         lock.lock()
         guard running else { lock.unlock(); return }
         running = false
+        reader?.interruptRead()
         lock.unlock()
         wake.signal()
         _ = finished.wait(timeout: .now() + 2)
@@ -84,11 +86,15 @@ public final class DeckDeviceService: @unchecked Sendable {
     /// Queue an image for a key; only the latest image per key is sent.
     public func setKeyImage(_ key: Int, _ image: RGBImage) {
         guard (0..<StreamDeckMiniProtocol.keyCount).contains(key) else { return }
-        lock.withLock { pendingImages[key] = image }
+        lock.withLock {
+            if pendingImages.isEmpty && pendingBrightness == nil { reader?.interruptRead() }
+            pendingImages[key] = image
+        }
     }
 
     public func setBrightness(_ percent: Int) {
         lock.withLock {
+            if pendingImages.isEmpty && pendingBrightness == nil { reader?.interruptRead() }
             pendingBrightness = percent
             lastBrightness = percent
         }
@@ -175,8 +181,16 @@ public final class DeckDeviceService: @unchecked Sendable {
     }
 
     private func runConnected(handle: any HIDDeviceHandle, identity: DeviceIdentity) {
-        defer { handle.close() }
-        lock.withLock { pendingBrightness = lastBrightness }
+        let interruptible = handle as? any InterruptibleHIDRead
+        let timeout = interruptible == nil ? StreamDeckMiniProtocol.readTimeoutMs : StreamDeckMiniProtocol.idleReadTimeoutMs
+        lock.withLock {
+            reader = interruptible
+            pendingBrightness = lastBrightness
+        }
+        defer {
+            lock.withLock { reader = nil }
+            handle.close()
+        }
         do {
             try handle.sendFeatureReport(StreamDeckMiniProtocol.resetReport())
         } catch {
@@ -187,7 +201,7 @@ public final class DeckDeviceService: @unchecked Sendable {
         do {
             while isRunning {
                 try flushPending(handle)
-                let report = try handle.read(maxLength: 64, timeoutMs: StreamDeckMiniProtocol.readTimeoutMs)
+                let report = try handle.read(maxLength: 64, timeoutMs: timeout)
                 guard !report.isEmpty, let states = StreamDeckMiniProtocol.parseKeyStates(report) else { continue }
                 for (k, pressed) in states.enumerated() where pressed != keyStates[k] {
                     let logical = StreamDeckMiniProtocol.logicalKey(fromDeviceKey: k)
