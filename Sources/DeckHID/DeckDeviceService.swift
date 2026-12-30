@@ -170,6 +170,8 @@ public final class DeckDeviceService: @unchecked Sendable {
             logger?.log(.info, .device, "device_connect", [
                 "model": .string(model.name),
                 "product_id": .string(String(format: "0x%04x", model.productID)),
+                // The system numbers each arrival. The same number after a reconnect means the deck never left.
+                "arrival": .string(info.path),
                 "firmware": .string(identity.firmware ?? "unknown"),
                 "duration_ms": .int(Int(Date().timeIntervalSince(start) * 1000)),
                 "protocol_verified": .bool(StreamDeckMiniProtocol.verifiedOnHardware),

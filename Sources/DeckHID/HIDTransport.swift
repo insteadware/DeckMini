@@ -47,7 +47,7 @@ public enum HIDError: Error, Equatable, Sendable, CustomStringConvertible {
     }
 }
 
-/// Low-level HID access. Implementations: `MacHIDTransport` (macOS), `HIDAPITransport` (Linux, until it has its own) and `MockHIDTransport` (tests/dev).
+/// Low-level HID access. Implementations: `MacHIDTransport` (macOS) and `MockHIDTransport` (tests/dev).
 ///
 /// Threading: `DeckDeviceService` calls every method from its single device thread.
 /// Implementations need not be reentrant but must be safe to use from a non-main thread.

@@ -2,8 +2,7 @@
 //
 // DeckMini — native controller for the Elgato Stream Deck Mini.
 //
-// Dependencies: none fetched from the network. HIDAPI (0.15.0 pre-release) is vendored in
-// Sources/CHIDAPI under its BSD-style license (see ThirdParty/NOTICES.md).
+// Dependencies: none. DeckMini is its own code and Apple's system frameworks.
 
 import PackageDescription
 
@@ -15,31 +14,13 @@ let package = Package(
         .library(name: "DeckHID", targets: ["DeckHID"]),
     ],
     targets: [
-        // Vendored HIDAPI (C). One backend is compiled per platform via hidapi_platform.c.
-        .target(
-            name: "CHIDAPI",
-            path: "Sources/CHIDAPI",
-            exclude: ["mac", "linux", "LICENSE.txt", "LICENSE-bsd.txt", "VERSION"],
-            sources: ["hidapi_platform.c"],
-            publicHeadersPath: "include",
-            cSettings: [
-                .headerSearchPath("include"),
-                .unsafeFlags(["-w"]), // vendored code: silence upstream warnings
-            ],
-            linkerSettings: [
-                .linkedFramework("IOKit", .when(platforms: [.macOS])),
-                .linkedFramework("CoreFoundation", .when(platforms: [.macOS])),
-                .linkedLibrary("udev", .when(platforms: [.linux])),
-            ]
-        ),
-
         // Platform-independent core: models, navigation, config, logging, mic state machine.
         .target(name: "DeckCore"),
 
-        // Stream Deck Mini protocol + HID transports: mock, and IOKit on macOS. HIDAPI is not part of the Mac app.
+        // Stream Deck Mini protocol + HID transports: mock, and IOKit on macOS.
         .target(
             name: "DeckHID",
-            dependencies: ["DeckCore", .target(name: "CHIDAPI", condition: .when(platforms: [.linux]))],
+            dependencies: ["DeckCore"],
             linkerSettings: [.linkedFramework("IOKit", .when(platforms: [.macOS]))]
         ),
 

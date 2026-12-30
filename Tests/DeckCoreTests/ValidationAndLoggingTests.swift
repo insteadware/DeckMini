@@ -136,7 +136,7 @@ final class DiagnosticsTests: XCTestCase {
 
     func testDiagnosticsJSONKeys() throws {
         let info = DiagnosticsInfo(appVersion: "1", osVersion: "macOS 14", architecture: "arm64",
-                                   deviceConnection: "searching", hidCapability: "hidapi", permissionState: ["input_monitoring": "unknown"],
+                                   deviceConnection: "searching", hidCapability: "iokit", permissionState: ["input_monitoring": "unknown"],
                                    microphoneStatus: "live", protocolVerifiedOnHardware: false)
         let obj = try JSONSerialization.jsonObject(with: info.jsonData()) as! [String: Any]
         for key in ["app_version", "os_version", "architecture", "config_schema_version", "device_connection",

@@ -14,14 +14,13 @@ ok() { echo "✓ $1"; }
 
 [[ -d Sources/DeckCore && -d Sources/DeckHID && -d Sources/DeckMac ]] || { bad "Sources not found"; exit 1; }
 
-# All our sources. Vendored HIDAPI C code is reviewed separately (IOKit/hidraw only) and is
-# still covered by the binary check.
+# All our sources.
 PATTERN='URLSession|NWConnection|NWListener|CFSocket|CFStream|getaddrinfo|import (Network|WebKit|AVFoundation|AVFAudio|Speech)\b|WKWebView|contentsOf: *URL\(string|[^.[:alnum:]](socket|connect)\(|Darwin\.(socket|connect|system)'
 PATTERN+='|\bProcess\b *(\(|\.)|NSTask|NSUser(Unix|AppleScript|Automator)?(Task|ScriptTask)|posix_spawn|execv|[^.[:alnum:]]system\(|popen|NSAppleScript|OSAScript|NSAppleEventDescriptor'
 PATTERN+='|CGEvent|AXUIElement|AXIsProcessTrusted|addGlobalMonitorForEvents|IOHIDRequestAccess'
 PATTERN+='|AVAudioRecorder|AVCapture|AudioDeviceCreateIOProcID|AudioQueueNewInput'
 PATTERN+='|dlopen|NSBundle\(path|Bundle\((path|url):.*\.load|SMAppService|SMJobBless|AuthorizationCreate|Sparkle|Firebase|Crashlytics|Sentry|Analytics|Telemetry'
-if grep -rnE "$PATTERN" Sources --include='*.swift' --include='*.m' --include='*.mm' --include='*.c' --include='*.h' --exclude-dir=CHIDAPI; then
+if grep -rnE "$PATTERN" Sources --include='*.swift' --include='*.m' --include='*.mm' --include='*.c' --include='*.h'; then
   bad "forbidden API referenced in sources (see above)"
 else
   ok "sources: no network, process, input, recording, plugin or telemetry APIs"
@@ -48,7 +47,7 @@ if ! SYMS="$(nm -u "$BIN" 2>/dev/null)" || [[ -z "$SYMS" ]]; then
 else
   FORBIDDEN='_(socket|connect|getaddrinfo|posix_spawnp?|execv[eP]?|execvp|fork|vfork|system|popen|dlopen|AudioDeviceCreateIOProcID(WithBlock)?|AudioQueueNewInput|IOHIDRequestAccess)$|_AX[A-Z]|_CGEvent|_AuthorizationCreate|_OBJC_CLASS_\$_(NSTask|NSUser[A-Za-z]*Task|NSURLSession|NSURLConnection|NSAppleScript|OSAScript|WK|AVAudioRecorder|AVCapture|SMAppService)'
   if grep -E "$FORBIDDEN" <<<"$SYMS"; then bad "binary imports forbidden symbols (see above)"; else ok "binary imports no socket, exec, input, Accessibility or recording symbols"; fi
-  if nm "$BIN" 2>/dev/null | grep -E ' _hid_[a-z]'; then bad "binary contains HIDAPI (see above)"; else ok "binary contains no HIDAPI code"; fi
+  if nm "$BIN" 2>/dev/null | grep -E ' _hid_[a-z]'; then bad "binary contains HIDAPI, which was removed in 1.0.2 (see above)"; else ok "binary contains no HIDAPI code"; fi
 fi
 
 APP="$(dirname "$BIN")/../.."

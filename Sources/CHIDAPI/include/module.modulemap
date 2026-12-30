@@ -1,5 +1,0 @@
-module CHIDAPI {
-    header "hidapi.h"
-    header "deckmini_wait.h"
-    export *
-}

@@ -9,7 +9,7 @@ controls. It stores layouts locally and runs without plugins or a network servic
 <img src="docs/images/home.png" width="780" alt="The DeckMini editor showing the Home page: six keys for Safari, Music, YouTube, two folders and the microphone, with the settings for the Safari key on the right.">
 
 OpenDeck informed the workflow. See the [project references and notices](ThirdParty/NOTICES.md)
-for details on the implementation and vendored HIDAPI library.
+for details.
 
 Tested on a real Stream Deck Mini: keys, folders, custom icons, tap, double tap, hold and microphone
 mute. Found a problem? Please [open an issue](../../issues).
@@ -108,7 +108,7 @@ one open question). URLs and apps are handed to macOS, which does any network ac
 
 - macOS 14 or newer
 - Xcode command-line tools with Swift 6 (`swift --version`)
-- No Homebrew packages: HIDAPI is vendored in `Sources/CHIDAPI` (BSD license)
+- Nothing else: DeckMini uses only its own code and Apple's frameworks
 
 ## Build and run
 
@@ -200,5 +200,4 @@ compiles for Linux, and `packaging/linux/70-deckmini.rules` is the (unverified) 
 
 ## License
 
-DeckMini is released under the [MIT License](LICENSE). The HIDAPI code in `Sources/CHIDAPI` keeps its
-own BSD-style license; see [ThirdParty/NOTICES.md](ThirdParty/NOTICES.md).
+DeckMini is released under the [MIT License](LICENSE).

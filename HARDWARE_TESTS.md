@@ -29,7 +29,7 @@ Legend: ☐ not run · ✅ pass · ❌ fail · ⚠️ pass with notes
 | HW-DET-1 | Plug in the Mini, run `hidutil list` | Vendor `0x0fd9`, product one of `0x0063 / 0x0090 / 0x00b3 / 0x00b8`. Record the actual PID, usage page and usage. | ☐ |
 | HW-DET-2 | Launch DeckMini with the deck connected | Toolbar shows the model name; log has `device_connect` with `product_id` and `firmware`. | ☐ |
 | HW-DET-3 | Launch with no deck | “No device connected”, editor fully usable, no error dialogs, no CPU spin (< 1% idle). | ☐ |
-| HW-DET-4 | Serial / firmware feature reports | `firmware` in log is a sensible version string (not empty or garbage). Confirms report IDs `0x03`/`0x04` and string offset 5. | ☐ |
+| HW-DET-4 | Serial / firmware feature reports | `firmware` in log is a sensible version string (not empty or garbage). Confirms report IDs `0x03`/`0x04` and string offset 5. | ☐ (1.0.2 test build, 2026-12-30: firmware `3.03.002`, PID `0x0063`; serial not logged) |
 | HW-DET-5 | Multiple HID interfaces | If enumeration lists more than one interface for the deck, confirm DeckMini opens the right one (keys and images work). | ☐ |
 | HW-DET-6 | Elgato software installed and running | Document whether DeckMini can open the device while Stream Deck.app is running (exclusive access). | ☐ |
 
@@ -74,8 +74,8 @@ Legend: ☐ not run · ✅ pass · ❌ fail · ⚠️ pass with notes
 
 | ID | Test | Expected | Result |
 |----|------|----------|--------|
-| HW-RECON-1 | Unplug while running | “No device connected” within ~1 s; `device_disconnect` logged; app keeps running. | ☐ |
-| HW-RECON-2 | Replug | Reconnects within ~2 s; all keys redrawn with the current folder/page. | ☐ |
+| HW-RECON-1 | Unplug while running | “No device connected” within ~1 s; `device_disconnect` logged; app keeps running. | ☐ (1.0.2 test build, 2026-12-30: logged, app kept running) |
+| HW-RECON-2 | Replug | Reconnects within ~2 s; all keys redrawn with the current folder/page. | ☐ (1.0.2 test build, 2026-12-30: reconnected; a second 0.3 s drop came from a loose USB adapter) |
 | HW-RECON-3 | Unplug while a key is held | No stuck key; app sees a release. | ☐ |
 | HW-RECON-4 | 20× unplug/replug cycles | No crash, no leaked handles (check `lsof -p <pid> | grep -i hid`), memory stable. | ☐ |
 | HW-RECON-5 | USB hub vs direct port | Works on both. | ☐ |
@@ -98,7 +98,7 @@ Legend: ☐ not run · ✅ pass · ❌ fail · ⚠️ pass with notes
 | HW-PERM-3 | Microphone permission | Mic mute toggle works and **no** microphone permission prompt appears. | ☐ |
 | HW-PERM-4 | Accessibility | No Accessibility prompt ever appears. | ☐ |
 | HW-PERM-5 | Gatekeeper | Ad-hoc signed DMG build: confirm the first-open steps in README › Install (System Settings › Privacy & Security → Open Anyway). | ☐ |
-| HW-PERM-6 | App Sandbox feasibility | Build a sandboxed variant with `com.apple.security.device.usb`; record whether HIDAPI can open the deck. Update the decision in docs/PLAN.md. | ☐ |
+| HW-PERM-6 | App Sandbox feasibility | Build a sandboxed variant with `com.apple.security.device.usb`; record whether DeckMini can open the deck. Update the decision in docs/PLAN.md. | ☐ |
 
 ## 8. Microphone (Bluetooth headset)
 

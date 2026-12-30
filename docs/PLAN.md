@@ -17,8 +17,6 @@
 ## Architecture
 
 ```
-CHIDAPI    vendored HIDAPI, commit d101e5c7e4, a 0.15.0 pre-release (C, BSD license). Linux only; to be removed.
-   │
 DeckHID    StreamDeckMiniProtocol  ← every device constant lives here (unverified)
            HIDTransport protocol   ← MacHIDTransport (IOKit) / MockHIDTransport (tests, dev)
            DeckDeviceService       ← owns one device on a background thread; reconnect loop
@@ -166,8 +164,8 @@ input stream, so no audio is captured and no TCC microphone prompt is expected (
 
 - UI: GTK4 through SwiftGtk (`DeckLinux` target, Linux-only in `Package.swift`). **If SwiftGtk
   proves impractical, stop and report** — do not substitute a web UI, Tauri or Electron.
-- HID: the vendored `linux/hid.c` (hidraw + libudev) is already compiled on Linux. Needs
-  `libudev-dev` to build and the udev rule in `packaging/linux/70-deckmini.rules` to run without root.
+- HID: a `HIDTransport` on the kernel's hidraw devices, still to be written. Needs the udev rule in
+  `packaging/linux/70-deckmini.rules` to run without root.
 - Mic: `MicrophoneBackend` implementation over libpulse (works on PipeWire via pipewire-pulse):
   get/set mute on `@DEFAULT_SOURCE@`, no recording, no shell-out to `pactl`.
 - Apps: launch `.desktop` entries via GIO (`g_app_info_launch`), validated like macOS bundles.
@@ -345,15 +343,12 @@ Three independent passes covered the whole codebase; fixes have regression tests
   that also act as a keyboard, keypad or mouse are never opened, whatever IDs they report.
 - **Apps** open from the exact path chosen if it is still that app, else by bundle ID. Import warns
   about apps outside the Applications folders.
-- **Not changed:** the vendored HIDAPI mis-terminates serial numbers containing emoji (stays in bounds;
-  the value is never shown or logged). Key presses are not rate-limited.
+- **Not changed:** key presses are not rate-limited.
 
 ## Resource use in 1.0.1
 
-- The macOS wait in `CHIDAPI/hidapi_platform.c` shares HIDAPI's input mutex and condition.
+- The device thread sleeps until input, queued output or shutdown wakes it. (1.0.1 did this inside HIDAPI.)
   The service lock protects the notification target until it is removed before close.
-  Recheck these fields and disconnect signaling whenever HIDAPI changes. The vendored
-  sources remain unmodified. Test with real hardware for latency, sleep and reconnect.
 - Brightness changes send a feature report immediately. Drag end, editor close and shutdown
   flush the last changed value. Other adjustments coalesce after 250 ms. Config edits
   include pending brightness. A failed brightness save reverts the device to the saved value.
@@ -364,10 +359,10 @@ Three independent passes covered the whole codebase; fixes have regression tests
   query the window the helper page opened in. Run `node Tests/ChromeHelper/behavior.cjs` to test
   this behavior with mock APIs. No Node runtime is required by the app or extension.
 
-## In-house HID layer
+## In-house HID layer (1.0.2)
 
 - On macOS, `MacHIDTransport` talks to the deck through Apple's IOKit, written from Apple's headers with no
-  HIDAPI code. HIDAPI is no longer linked into the Mac app; `scripts/check-policy.sh` checks this.
+  HIDAPI code. HIDAPI was removed in 1.0.2; `scripts/check-policy.sh` checks that it stays out.
 - Listing reads the device registry only. Each usage of a device is an entry, as before.
 - Callbacks run on a private queue and only fill `InputReportQueue`. Writes and reads stay on the device
   thread. Interrupting the wait needs no access to another library's private fields.
@@ -376,8 +371,8 @@ Three independent passes covered the whole codebase; fixes have regression tests
 - Checked without a deck: the listing matches HIDAPI's, and 200 open/close cycles on a headphone-jack button
   pass with the address and thread sanitizers and no leaks. macOS doesn't allow a virtual test deck, so key
   input, images, unplugging and sleep need the real one: HARDWARE_TESTS.md sections 1 to 6.
-- Next: once those pass, delete `Sources/CHIDAPI`, `HIDAPITransport` and the HIDAPI notices. Linux gets
-  its own hidraw transport when that phase starts.
+- The user ran it on a real deck on 2026-12-30: keys, folders, tap, double tap, hold and replugging worked.
+  Sleep and many replug cycles are not recorded yet.
 
 ## Known gaps / next steps
 
