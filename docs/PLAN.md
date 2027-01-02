@@ -387,6 +387,8 @@ Apple's Enhanced Security makes a bug harder to turn into an attack. It gives De
 | `platform-restrictions-string` = 2 | Stricter checks on loaded libraries and Mach messages | same |
 | arm64e build | Signs code pointers, so overwritten ones crash the app | Apple silicon, macOS 26 and later |
 
+- Checked on macOS 26 with the simulated deck. The user ran it on their laptop with a real deck on
+  2027-01-02 and reported that it works.
 - The app contains arm64, arm64e and x86_64 copies. `app_launch` in the log shows which one is running.
 - Hardware memory tagging (`checked-allocations`) is off: it needs an M5 or later, and there is none to test on.
 - The C and C++ compiler settings don't apply, because DeckMini is all Swift.
