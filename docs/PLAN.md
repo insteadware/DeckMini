@@ -144,7 +144,8 @@ DeckCore has no platform dependencies beyond Foundation and is the part the Linu
 
 ## App Sandbox decision
 
-v1 ships **non-sandboxed with the hardened runtime and zero entitlements**. Reasons:
+v1 ships **non-sandboxed with the hardened runtime**. Its only entitlements are Apple's Enhanced Security
+keys, which add restrictions (see below). Reasons for no sandbox:
 
 - HID access to the deck from a sandbox needs `com.apple.security.device.usb` at minimum, and
   IOHIDManager access to non-keyboard HID devices from a sandbox has historically been
@@ -224,7 +225,7 @@ and shows its live state.
 | VPN-3 | Password not saved in keychain | macOS shows its own prompt; DeckMini never sees or stores the password. |
 | VPN-4 | Toggle from System Settings / menu bar while DeckMini runs | Key status updates within ~1 s. |
 | VPN-5 | Sleep/wake, network change | Status stays accurate; no stuck "Connecting". |
-| VPN-6 | `scripts/check-policy.sh` | Still passes; entitlements still empty. |
+| VPN-6 | `scripts/check-policy.sh` | Still passes; no entitlements beyond Enhanced Security. |
 
 ### F2. Chrome profiles for Open URL — implemented
 
@@ -373,6 +374,23 @@ Three independent passes covered the whole codebase; fixes have regression tests
   input, images, unplugging and sleep need the real one: HARDWARE_TESTS.md sections 1 to 6.
 - The user ran it on a real deck on 2026-12-30: keys, folders, tap, double tap, hold, replugging and sleep/wake
   worked. Many replug cycles in a row are not recorded yet.
+
+## Enhanced Security (1.0.3)
+
+Apple's Enhanced Security makes a bug harder to turn into an attack. It gives DeckMini no new access.
+
+| Part | What it does | Where it applies |
+|---|---|---|
+| `hardened-process`, `enhanced-security-version-string` = 2 | Turns on the protections below | macOS versions that support them |
+| `hardened-heap` | Keeps different kinds of memory apart | same |
+| `dyld-ro` | Makes the system loader's data read-only | same |
+| `platform-restrictions-string` = 2 | Stricter checks on loaded libraries and Mach messages | same |
+| arm64e build | Signs code pointers, so overwritten ones crash the app | Apple silicon, macOS 26 and later |
+
+- The app contains arm64, arm64e and x86_64 copies. `app_launch` in the log shows which one is running.
+- Hardware memory tagging (`checked-allocations`) is off: it needs an M5 or later, and there is none to test on.
+- The C and C++ compiler settings don't apply, because DeckMini is all Swift.
+- `scripts/check-policy.sh` fails if a protection is missing or any other entitlement is added.
 
 ## Known gaps / next steps
 

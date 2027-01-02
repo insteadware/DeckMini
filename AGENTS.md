@@ -13,7 +13,8 @@ Read `docs/PLAN.md` first. These rules apply to humans and coding agents alike.
 - No keyboard/mouse input simulation, no Accessibility API use.
 - No admin prompts, privileged helpers, login items, kernel/system extensions, virtual audio devices.
 - Never record audio. Microphone control uses device *properties* only.
-- No new entitlements in `Resources/DeckMini.entitlements` without a documented reason in docs/PLAN.md.
+- No entitlements in `Resources/DeckMini.entitlements` beyond Apple's Enhanced Security keys without a
+  documented reason in docs/PLAN.md. Don't remove those keys or the arm64e build.
 - Use OpenDeck (GPL) only as a behavioural reference. Do not copy its source.
 - Run `scripts/check-policy.sh` before committing; it must pass.
 

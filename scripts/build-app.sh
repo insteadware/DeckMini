@@ -13,8 +13,11 @@ cd "$(dirname "$0")/.."
 VERSION="$(cat VERSION)"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+# arm64e is the same code with pointer authentication. macOS 26 and later run it on Apple silicon; older
+# versions run the arm64 copy.
 ARCH_FLAGS=()
-if [[ "${UNIVERSAL:-0}" == "1" ]]; then ARCH_FLAGS=(--arch arm64 --arch x86_64); fi
+if [[ "${UNIVERSAL:-0}" == "1" ]]; then ARCH_FLAGS=(--arch arm64 --arch arm64e --arch x86_64)
+elif [[ "$(uname -m)" == "arm64" ]]; then ARCH_FLAGS=(--arch arm64 --arch arm64e); fi
 
 swift build -c release --product DeckMini "${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}"
 BIN_DIR="$(swift build -c release --product DeckMini --show-bin-path "${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}")"

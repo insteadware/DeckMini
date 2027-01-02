@@ -45,7 +45,9 @@ public struct DiagnosticsInfo: Codable, Sendable, Equatable {
     }
 
     public static var currentArchitecture: String {
-        #if arch(arm64)
+        #if _ptrauth(_arm64e)
+        return "arm64e" // with pointer authentication
+        #elseif arch(arm64)
         return "arm64"
         #elseif arch(x86_64)
         return "x86_64"

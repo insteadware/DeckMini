@@ -1,7 +1,7 @@
 #!/bin/bash
 # Static policy check: fails if source or the built binary contains APIs DeckMini forbids
 # (network clients, shell/process execution, input simulation, Accessibility, audio recording,
-# plugin loading, telemetry), or if the app gained entitlements or lost the hardened runtime.
+# plugin loading, telemetry), or if the app gained other entitlements, or lost the hardened runtime or Enhanced Security.
 # build-app.sh runs it on every build:  scripts/check-policy.sh [path/to/DeckMini binary]
 #
 # A pattern check catches mistakes, not someone hiding a call on purpose. The binary's imported
@@ -58,7 +58,17 @@ else
   INFO="$(codesign -d --verbose=2 "$APP" 2>&1)"
   if grep -qE 'flags=.*runtime' <<<"$INFO"; then ok "hardened runtime is on"; else bad "hardened runtime is off"; fi
   ENT="$(codesign -d --entitlements - --xml "$APP" 2>/dev/null | tr -d '\n')"
-  if grep -q '<key>' <<<"$ENT"; then bad "app has entitlements: $ENT"; else ok "app has no entitlements"; fi
+  # Only Apple's Enhanced Security keys, which add restrictions. Anything else would give the app new access.
+  EXTRA="$(grep -oE '<key>[^<]*</key>' <<<"$ENT" | grep -vE '<key>com\.apple\.security\.hardened-process(\.(enhanced-security-version-string|hardened-heap|dyld-ro|platform-restrictions-string))?</key>')"
+  if [[ -n "$EXTRA" ]]; then bad "app has an unapproved entitlement: $EXTRA"; else ok "app has no entitlements that give it access to anything"; fi
+  MISSING=""
+  for want in '<true/>' '.enhanced-security-version-string:<string>2</string>' '.hardened-heap:<true/>' '.dyld-ro:<true/>' '.platform-restrictions-string:<string>2</string>'; do
+    name="${want%%:*}"; [[ "$want" == *:* ]] || name=""
+    grep -qF "<key>com.apple.security.hardened-process$name</key>${want#*:}" <<<"$(tr -d '[:space:]' <<<"$ENT")" || MISSING+=" hardened-process$name"
+  done
+  if [[ -n "$MISSING" ]]; then bad "Enhanced Security is incomplete:$MISSING"; else ok "Enhanced Security is on"; fi
+  ARCHS=" $(lipo -archs "$BIN" 2>/dev/null) "
+  if [[ "$ARCHS" == *" arm64 "* && "$ARCHS" != *" arm64e "* ]]; then bad "no pointer authentication (arm64e) build"; else ok "architectures:$ARCHS"; fi
   if plutil -p "$APP/Contents/Info.plist" | grep -E 'UsageDescription|CFBundleURLTypes'; then bad "Info.plist asks for a permission or URL scheme (see above)"; else ok "no permission prompts or URL schemes declared"; fi
 fi
 exit $fail

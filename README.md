@@ -118,7 +118,7 @@ Run the tests:
 swift test
 ```
 
-Build the app bundle (ad-hoc signed, hardened runtime) into `dist/DeckMini.app`:
+Build the app bundle (ad-hoc signed, hardened runtime, Enhanced Security) into `dist/DeckMini.app`:
 
 ```bash
 scripts/build-app.sh
