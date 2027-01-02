@@ -136,6 +136,11 @@ extension KeyColor {
 /// The same code produces the on-screen preview and the device image, so they match.
 @MainActor
 enum KeyRenderer {
+    /// An app's icon. Safari in Applications is a link, and a link's icon has an arrow on it.
+    static func appIcon(_ path: String) -> NSImage {
+        NSWorkspace.shared.icon(forFile: URL(fileURLWithPath: path).resolvingSymlinksInPath().path)
+    }
+
     static func bitmap(_ a: KeyAppearance, pixels: Int) -> NSBitmapImageRep {
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels,
                                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -164,16 +169,24 @@ enum KeyRenderer {
                          from: .zero, operation: .sourceOver, fraction: 1)
             }
         } else if let path = a.appIconPath {
-            NSWorkspace.shared.icon(forFile: path).draw(in: glyphRect, from: .zero, operation: .sourceOver, fraction: 1)
+            appIcon(path).draw(in: glyphRect, from: .zero, operation: .sourceOver, fraction: 1)
         } else if let symbol = a.symbol,
                   let base = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) {
             let config = NSImage.SymbolConfiguration(pointSize: glyphSize * 0.8, weight: .semibold)
-                .applying(.init(paletteColors: [a.foreground]))
+                .applying(.preferringMonochrome())
             if let img = base.withSymbolConfiguration(config) {
                 let sz = img.size
                 let scale = min(glyphRect.width / sz.width, glyphRect.height / sz.height)
                 let w = sz.width * scale, h = sz.height * scale
-                img.draw(in: NSRect(x: glyphRect.midX - w / 2, y: glyphRect.midY - h / 2, width: w, height: h))
+                let target = NSRect(x: glyphRect.midX - w / 2, y: glyphRect.midY - h / 2, width: w, height: h)
+                // Tint the finished shape. Palette colors would also fill its cut-outs, like the play
+                // triangle in "play.rectangle.fill".
+                let context = NSGraphicsContext.current?.cgContext
+                context?.beginTransparencyLayer(auxiliaryInfo: nil)
+                img.draw(in: target)
+                a.foreground.setFill()
+                target.fill(using: .sourceIn)
+                context?.endTransparencyLayer()
             }
         }
 

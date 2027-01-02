@@ -180,7 +180,7 @@ struct SlotInspector: View {
                 if case .openApplication(let bid, let path, let profile) = action,
                    let resolved = AppResolver.resolve(bundleIdentifier: bid, path: path) {
                     HStack {
-                        Image(nsImage: NSWorkspace.shared.icon(forFile: resolved.url.path)).resizable().frame(width: 32, height: 32)
+                        Image(nsImage: KeyRenderer.appIcon(resolved.url.path)).resizable().frame(width: 32, height: 32)
                         VStack(alignment: .leading) {
                             Text(resolved.name)
                             Text(bid ?? resolved.url.path).font(.caption).foregroundStyle(.secondary)
